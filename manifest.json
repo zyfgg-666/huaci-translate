@@ -9,7 +9,8 @@
     "https://translate.google.cn/*",
     "https://www.bing.com/*",
     "https://cn.bing.com/*",
-    "https://api.mymemory.translated.net/*"
+    "https://api.mymemory.translated.net/*",
+    "https://fanyi-api.baidu.com/*"
   ],
   "background": {
     "service_worker": "background.js"

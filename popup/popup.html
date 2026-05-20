@@ -11,6 +11,7 @@
     <div class="header">
       <h1>划词翻译</h1>
     </div>
+
     <div class="section">
       <label for="target-lang">目标语言</label>
       <select id="target-lang">
@@ -24,6 +25,24 @@
         <option value="es">Español</option>
       </select>
     </div>
+
+    <div class="divider"></div>
+    <div class="section-title">百度翻译 API（国内加速）</div>
+    <p class="hint">注册免费 API Key 后填入，国内环境下极速翻译。<br>注册地址：<a href="https://fanyi-api.baidu.com/" target="_blank">fanyi-api.baidu.com</a></p>
+
+    <div class="section">
+      <label for="baidu-appid">APP ID</label>
+      <input type="text" id="baidu-appid" placeholder="输入 APP ID" autocomplete="off">
+    </div>
+    <div class="section">
+      <label for="baidu-key">密钥 (Secret Key)</label>
+      <input type="password" id="baidu-key" placeholder="输入 Secret Key" autocomplete="off">
+    </div>
+    <div class="section">
+      <button id="save-btn">保存</button>
+      <span id="status-msg"></span>
+    </div>
+
     <div class="section">
       <p class="tip">
         在任意网页上<strong>划选文字</strong>，点击出现的「<span class="icon-demo">译</span>」按钮即可翻译。

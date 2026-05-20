@@ -12,52 +12,35 @@
     if (hasCJK && !hasJapanese && !hasKorean) return 'zh';
     if (hasJapanese) return 'ja';
     if (hasKorean) return 'ko';
-    // 检查是否以拉丁字母为主
     if (/^[a-zA-Z\s\d.,!?;:'"()\-]+$/.test(text)) return 'en';
-    return 'en'; // 默认英文
+    return 'en';
   }
 
-  // ----- 翻译 API 列表 -----
-  async function translateWithGoogle(text, target) {
-    const endpoints = [
-      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(text)}`,
-      `https://translate.google.cn/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(text)}`,
-    ];
-    for (const url of endpoints) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const result = data[0].filter(p => p && p[0]).map(p => p[0]).join('');
-        if (result) return result;
-      } catch (_) { /* 下一个 */ }
-    }
-    throw new Error('所有 Google 端点不可达');
+  // ----- 海外翻译 API（content script 直连） -----
+  async function translateGoogle(text, target) {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const result = data[0].filter(p => p && p[0]).map(p => p[0]).join('');
+    if (!result) throw new Error('空翻译结果');
+    return result;
   }
 
-  async function translateWithBing(text, target) {
+  async function translateBing(text, target) {
     const langMap = { 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant', 'en': 'en', 'ja': 'ja', 'ko': 'ko', 'fr': 'fr', 'de': 'de', 'es': 'es' };
     const to = langMap[target] || target;
-    const endpoints = [
-      `https://cn.bing.com/ttranslatev3?fromLang=auto-detect&to=${to}&text=${encodeURIComponent(text)}`,
-      `https://www.bing.com/ttranslatev3?fromLang=auto-detect&to=${to}&text=${encodeURIComponent(text)}`,
-    ];
-    for (const url of endpoints) {
-      try {
-        const res = await fetch(url, {
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-        });
-        if (!res.ok) continue;
-        const data = await res.json();
-        if (data?.statusCode !== 200) continue;
-        const result = data[0]?.translations?.[0]?.text;
-        if (result) return result;
-      } catch (_) { /* 下一个 */ }
-    }
-    throw new Error('所有 Bing 端点不可达');
+    const url = `https://cn.bing.com/ttranslatev3?fromLang=auto-detect&to=${to}&text=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data?.statusCode !== 200) throw new Error('Bing 翻译失败');
+    const result = data[0]?.translations?.[0]?.text;
+    if (!result) throw new Error('空翻译结果');
+    return result;
   }
 
-  async function translateWithMyMemory(text, target) {
+  async function translateMyMemory(text, target) {
     const src = detectLang(text);
     const [dst] = target.split('-');
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${src}|${dst}`;
@@ -68,82 +51,14 @@
     return data.responseData.translatedText;
   }
 
-  // ----- 页面上下文注入（穿透代理/VPN限制） -----
-  function translateViaPageContext(text, target) {
-    return new Promise((resolve, reject) => {
-      const eventId = '__fanyi_result_' + Date.now();
-      const timeout = setTimeout(() => {
-        reject(new Error('页面请求超时'));
-        cleanup();
-      }, 15000);
-
-      function cleanup() {
-        clearTimeout(timeout);
-        document.removeEventListener(eventId, handler);
-        if (script.parentNode) script.parentNode.removeChild(script);
-      }
-
-      function handler(e) {
-        cleanup();
-        if (e.detail.error) reject(new Error(e.detail.error));
-        else resolve(e.detail.translation);
-      }
-
-      document.addEventListener(eventId, handler, { once: true });
-
-      const script = document.createElement('script');
-      script.textContent = `
-        (function(){
-          var text = ${JSON.stringify(text)};
-          var target = ${JSON.stringify(target)};
-          var urls = [
-            'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + target + '&dt=t&q=' + encodeURIComponent(text),
-            'https://translate.google.cn/translate_a/single?client=gtx&sl=auto&tl=' + target + '&dt=t&q=' + encodeURIComponent(text),
-            'https://cn.bing.com/ttranslatev3?fromLang=auto-detect&to=zh-Hans&text=' + encodeURIComponent(text),
-            'https://www.bing.com/ttranslatev3?fromLang=auto-detect&to=zh-Hans&text=' + encodeURIComponent(text),
-            'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|zh',
-          ];
-          var done = false;
-          function tryNext(i) {
-            if (i >= urls.length || done) return;
-            fetch(urls[i]).then(function(r){
-              if (!r.ok) throw new Error('HTTP ' + r.status);
-              return r.json();
-            }).then(function(data){
-              if (done) return;
-              done = true;
-              var result = '';
-              if (Array.isArray(data) && data[0] && Array.isArray(data[0])) {
-                result = data[0].filter(function(p){return p&&p[0];}).map(function(p){return p[0];}).join('');
-              } else if (data[0] && data[0].translations) {
-                result = data[0].translations[0].text;
-              } else if (data.responseData) {
-                result = data.responseData.translatedText;
-              }
-              if (result) {
-                document.dispatchEvent(new CustomEvent('${eventId}', { detail: { translation: result } }));
-              } else {
-                tryNext(i + 1);
-              }
-            }).catch(function(){
-              tryNext(i + 1);
-            });
-          }
-          tryNext(0);
-        })();
-      `;
-      document.documentElement.appendChild(script);
-    });
+  // ----- 百度翻译（通过 background service worker，走国内直连） -----
+  async function translateBaidu(text, target) {
+    const res = await chrome.runtime.sendMessage({ type: 'TRANSLATE', text, target });
+    if (!res.success) throw new Error(res.error);
+    return res.translation;
   }
 
-  const TRANSLATORS = [
-    { name: 'Google', fn: translateWithGoogle },
-    { name: 'Bing', fn: translateWithBing },
-    { name: 'MyMemory', fn: translateWithMyMemory },
-    { name: '页面直连', fn: translateViaPageContext },
-  ];
-
-  // ----- 创建浮动翻译按钮 -----
+  // ----- 浮动按钮 -----
   function createBtn() {
     if (btn) return btn;
     btn = document.createElement('div');
@@ -163,7 +78,7 @@
     return btn;
   }
 
-  // ----- 创建翻译结果弹窗 -----
+  // ----- 翻译结果弹窗 -----
   function createPopup() {
     if (popup) return popup;
     popup = document.createElement('div');
@@ -184,7 +99,7 @@
     if (popup) popup.style.display = 'none';
   }
 
-  // ----- 翻译逻辑 -----
+  // ----- 核心翻译逻辑：双通道并发，谁快用谁 -----
   async function doTranslate() {
     const text = getSelectionText();
     if (!text) return;
@@ -204,20 +119,37 @@
       targetLang = data.targetLang;
     } catch (_) {}
 
-    const errors = [];
-    for (const t of TRANSLATORS) {
-      try {
-        const result = await t.fn(text, targetLang);
-        if (result) {
-          body.textContent = result;
-          return;
-        }
-      } catch (err) {
-        errors.push(t.name + ': ' + err.message);
-        console.warn('[划词翻译]', t.name, '失败:', err.message);
+    // 双通道并发：谁先返回成功就用谁
+    let shown = false;
+    let errors = [];
+
+    function showIfSuccess(result, src) {
+      if (!shown && result) {
+        shown = true;
+        body.textContent = result;
       }
     }
-    body.textContent = '❌ 翻译失败\n\n' + errors.join('\n');
+
+    // 国内通道：百度翻译（通过 service worker）
+    translateBaidu(text, targetLang)
+      .then(r => showIfSuccess(r, '百度'))
+      .catch(e => { errors.push('百度: ' + e.message); });
+
+    // 海外通道：Google / Bing / MyMemory 并发
+    Promise.any([
+      translateGoogle(text, targetLang),
+      translateBing(text, targetLang),
+      translateMyMemory(text, targetLang),
+    ])
+      .then(r => showIfSuccess(r, '海外'))
+      .catch(() => { errors.push('海外: 全部不可达'); });
+
+    // 超时保护（国内百度通常 <1s，海外 Google <2s，10s 足够）
+    setTimeout(() => {
+      if (!shown) {
+        body.textContent = '❌ 翻译失败\n\n' + errors.join('\n');
+      }
+    }, 10000);
   }
 
   function getSelectionText() {
@@ -225,7 +157,7 @@
     return sel ? sel.toString().trim() : '';
   }
 
-  // ----- 监听鼠标选择 -----
+  // ----- 鼠标选择监听 -----
   document.addEventListener('mouseup', e => {
     setTimeout(() => {
       if (e.target.closest('#__fanyi_btn__') || e.target.closest('#__fanyi_popup__')) return;
@@ -247,9 +179,7 @@
         b.style.top = top + 'px';
         b.style.display = 'flex';
       } else {
-        if (btn && !e.target.closest('#__fanyi_btn__')) {
-          hideBtn();
-        }
+        if (btn && !e.target.closest('#__fanyi_btn__')) hideBtn();
       }
     }, 10);
   });
