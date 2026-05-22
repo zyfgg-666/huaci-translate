@@ -5,7 +5,8 @@
 }
 
 body {
-  width: 280px;
+  width: 320px;
+  min-height: 400px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   color: #333;
@@ -13,22 +14,60 @@ body {
 }
 
 .container {
-  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .header {
-  margin-bottom: 12px;
+  padding: 12px 14px 0;
 }
 
 .header h1 {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: #1a73e8;
 }
 
-.section {
-  margin-bottom: 10px;
+/* 标签栏 */
+.tabs {
+  display: flex;
+  border-bottom: 2px solid #eee;
+  margin: 10px 14px 0;
 }
+
+.tab {
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #999;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.tab.active {
+  color: #1a73e8;
+  border-bottom-color: #1a73e8;
+}
+
+.tab:hover { color: #555; }
+
+.tab-panel {
+  display: none;
+  padding: 12px 14px;
+  overflow-y: auto;
+  max-height: 380px;
+}
+
+.tab-panel.active { display: block; }
+
+/* 通用 */
+.section { margin-bottom: 10px; }
 
 label {
   display: block;
@@ -48,13 +87,8 @@ select, input[type="text"], input[type="password"] {
   background: #fff;
 }
 
-select:focus, input:focus {
-  border-color: #1a73e8;
-}
-
-input::placeholder {
-  color: #bbb;
-}
+select:focus, input:focus { border-color: #1a73e8; }
+input::placeholder { color: #bbb; }
 
 button {
   padding: 6px 16px;
@@ -67,41 +101,14 @@ button {
   font-weight: 600;
 }
 
-button:hover {
-  background: #1557b0;
-}
+button:hover { background: #1557b0; }
+button:active { background: #134a97; }
 
-button:active {
-  background: #134a97;
-}
-
-.divider {
-  border-top: 1px solid #eee;
-  margin: 12px 0;
-}
-
-.section-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: #444;
-  margin-bottom: 4px;
-}
-
-.hint {
-  font-size: 11px;
-  color: #999;
-  line-height: 1.5;
-  margin-bottom: 8px;
-}
-
-.hint a {
-  color: #1a73e8;
-  text-decoration: none;
-}
-
-.hint a:hover {
-  text-decoration: underline;
-}
+.divider { border-top: 1px solid #eee; margin: 12px 0; }
+.section-title { font-size: 12px; font-weight: 700; color: #444; margin-bottom: 4px; }
+.hint { font-size: 11px; color: #999; line-height: 1.5; margin-bottom: 8px; }
+.hint a { color: #1a73e8; text-decoration: none; }
+.hint a:hover { text-decoration: underline; }
 
 #status-msg {
   display: inline-block;
@@ -111,33 +118,7 @@ button:active {
   font-weight: 600;
 }
 
-.tip {
-  font-size: 12px;
-  color: #555;
-  line-height: 1.6;
-  background: #f5f7fa;
-  padding: 8px 10px;
-  border-radius: 6px;
-}
-
-.icon-demo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #1a73e8;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  vertical-align: middle;
-  margin: 0 1px;
-}
-
-input[type="file"] {
-  display: none;
-}
+input[type="file"] { display: none; }
 
 .btn-secondary {
   padding: 6px 12px;
@@ -148,10 +129,7 @@ input[type="file"] {
   font-size: 12px;
   cursor: pointer;
 }
-
-.btn-secondary:hover {
-  background: #ffebee;
-}
+.btn-secondary:hover { background: #ffebee; }
 
 #bg-file-btn {
   padding: 6px 10px;
@@ -163,7 +141,62 @@ input[type="file"] {
   cursor: pointer;
   font-weight: 400;
 }
+#bg-file-btn:hover { background: #e8e8e8; }
 
-#bg-file-btn:hover {
-  background: #e8e8e8;
+/* ========== 笔记列表 ========== */
+.note-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #eee;
+  border-radius: 4px;
 }
+
+.note-empty {
+  padding: 20px 12px;
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.note-item {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.note-item:last-child { border-bottom: none; }
+.note-item:hover { background: #f5f7fa; }
+
+.note-source {
+  font-weight: 600;
+  color: #333;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.note-translation {
+  color: #1a73e8;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #aaa;
+}
+
+.note-del-btn {
+  background: none;
+  border: none;
+  color: #e53935;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.note-del-btn:hover { background: #ffebee; }

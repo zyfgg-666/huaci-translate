@@ -3,6 +3,10 @@
 
   let btn = null;
   let popup = null;
+  let currentSource = '';   // 当前翻译的原文
+  let currentResult = '';   // 当前翻译结果
+
+  const LANG_MAP = { 'zh-CN': '中文', 'zh-TW': '繁体中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어', 'fr': 'Français', 'de': 'Deutsch', 'es': 'Español' };
 
   // ----- 简单语言检测 -----
   function detectLang(text) {
@@ -16,7 +20,7 @@
     return 'en';
   }
 
-  // ----- 海外翻译 API（content script 直连） -----
+  // ----- 翻译 API -----
   async function translateGoogle(text, target) {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(text)}`;
     const res = await fetch(url);
@@ -51,29 +55,21 @@
     return data.responseData.translatedText;
   }
 
-  // ----- 百度翻译（通过 background service worker，走国内直连） -----
   async function translateBaidu(text, target) {
     const res = await chrome.runtime.sendMessage({ type: 'TRANSLATE', text, target });
     if (!res.success) throw new Error(res.error);
     return res.translation;
   }
 
-  // ----- 浮动按钮 -----
+  // ----- 浮动翻译按钮 -----
   function createBtn() {
     if (btn) return btn;
     btn = document.createElement('div');
     btn.id = '__fanyi_btn__';
     btn.textContent = '译';
     btn.title = '翻译成中文';
-    btn.addEventListener('mousedown', e => {
-      e.preventDefault();
-      e.stopPropagation();
-    });
-    btn.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      doTranslate();
-    });
+    btn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); doTranslate(); });
     document.body.appendChild(btn);
     return btn;
   }
@@ -89,8 +85,12 @@
         <button class="__fanyi_popup_close__">&times;</button>
       </div>
       <div class="__fanyi_popup_body__"></div>
+      <div class="__fanyi_popup_footer__">
+        <button class="__fanyi_save_note_btn__">📝 加入笔记</button>
+      </div>
     `;
     popup.querySelector('.__fanyi_popup_close__').addEventListener('click', hidePopup);
+    popup.querySelector('.__fanyi_save_note_btn__').addEventListener('click', saveToNotes);
     document.body.appendChild(popup);
     return popup;
   }
@@ -99,17 +99,78 @@
     if (popup) popup.style.display = 'none';
   }
 
-  // ----- 核心翻译逻辑：双通道并发，谁快用谁 -----
+  // ----- 加入笔记 -----
+  async function saveToNotes(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!currentSource || !currentResult) return;
+
+    const btn = popup.querySelector('.__fanyi_save_note_btn__');
+    btn.textContent = '保存中...';
+    btn.disabled = true;
+
+    try {
+      const { notebooks, activeNotebookId } = await chrome.storage.local.get({
+        notebooks: [],
+        activeNotebookId: ''
+      });
+
+      let nbs = notebooks || [];
+      let activeId = activeNotebookId;
+
+      // 没有笔记本则自动创建默认
+      if (nbs.length === 0) {
+        const nb = { id: genId(), name: '默认笔记本', createdAt: Date.now(), notes: [] };
+        nbs.push(nb);
+        activeId = nb.id;
+      }
+
+      // 确保 active notebook 存在
+      let target = nbs.find(n => n.id === activeId);
+      if (!target) target = nbs[0];
+      activeId = target.id;
+
+      // 添加笔记
+      target.notes.unshift({
+        id: genId(),
+        source: currentSource,
+        translation: currentResult,
+        url: window.location.href,
+        createdAt: Date.now()
+      });
+
+      await chrome.storage.local.set({ notebooks: nbs, activeNotebookId: activeId });
+
+      btn.textContent = '已加入 ✓';
+      setTimeout(() => { btn.textContent = '📝 加入笔记'; btn.disabled = false; }, 1800);
+    } catch (e) {
+      btn.textContent = '保存失败';
+      btn.disabled = false;
+      setTimeout(() => { btn.textContent = '📝 加入笔记'; }, 2000);
+    }
+  }
+
+  function genId() {
+    return Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
+  }
+
+  // ----- 核心翻译逻辑 -----
   async function doTranslate() {
-    const text = getSelectionText();
-    if (!text) return;
+    currentSource = getSelectionText();
+    currentResult = '';
+    if (!currentSource) return;
 
     const popupEl = createPopup();
     const body = popupEl.querySelector('.__fanyi_popup_body__');
+    const footer = popupEl.querySelector('.__fanyi_popup_footer__');
+    const saveBtn = popupEl.querySelector('.__fanyi_save_note_btn__');
     body.textContent = '翻译中...';
+    footer.style.display = 'none';
+    saveBtn.textContent = '📝 加入笔记';
+    saveBtn.disabled = false;
     popupEl.style.display = 'block';
 
-    // 加载自定义背景图片
+    // 加载自定义背景
     try {
       const { bgImage } = await chrome.storage.local.get({ bgImage: '' });
       if (bgImage) {
@@ -140,7 +201,6 @@
       targetLang = data.targetLang;
     } catch (_) {}
 
-    // 双通道并发：谁先返回成功就用谁
     let shown = false;
     let errors = [];
     const headerSpan = popupEl.querySelector('.__fanyi_popup_header__ span');
@@ -148,28 +208,26 @@
     function showIfSuccess(result, src) {
       if (!shown && result) {
         shown = true;
+        currentResult = result;
         headerSpan.textContent = '翻译结果 · ' + src;
         body.textContent = result;
+        footer.style.display = 'flex';
       }
     }
 
-    // 国内通道：百度翻译（通过 service worker）
-    translateBaidu(text, targetLang)
+    translateBaidu(currentSource, targetLang)
       .then(r => showIfSuccess(r, '百度'))
       .catch(e => { errors.push('百度: ' + e.message); });
-
-    // 海外通道：Google / Bing / MyMemory 各自并发（显示具体来源）
-    translateGoogle(text, targetLang)
+    translateGoogle(currentSource, targetLang)
       .then(r => showIfSuccess(r, 'Google'))
       .catch(e => { errors.push('Google: ' + e.message); });
-    translateBing(text, targetLang)
+    translateBing(currentSource, targetLang)
       .then(r => showIfSuccess(r, 'Bing'))
       .catch(e => { errors.push('Bing: ' + e.message); });
-    translateMyMemory(text, targetLang)
+    translateMyMemory(currentSource, targetLang)
       .then(r => showIfSuccess(r, 'MyMemory'))
       .catch(e => { errors.push('MyMemory: ' + e.message); });
 
-    // 超时保护（国内百度通常 <1s，海外 Google <2s，10s 足够）
     setTimeout(() => {
       if (!shown) {
         body.textContent = '❌ 翻译失败\n\n' + errors.join('\n');
@@ -186,20 +244,16 @@
   document.addEventListener('mouseup', e => {
     setTimeout(() => {
       if (e.target.closest('#__fanyi_btn__') || e.target.closest('#__fanyi_popup__')) return;
-
       const text = getSelectionText();
       if (text.length > 0) {
         const b = createBtn();
         const sel = window.getSelection();
         if (!sel.rangeCount) return;
         const rect = sel.getRangeAt(0).getBoundingClientRect();
-
         let left = rect.left + rect.width / 2 - 16;
         let top = rect.bottom + window.scrollY + 6;
-
         if (left < 4) left = 4;
         if (left > window.innerWidth - 36) left = window.innerWidth - 36;
-
         b.style.left = left + 'px';
         b.style.top = top + 'px';
         b.style.display = 'flex';
@@ -215,14 +269,9 @@
     hidePopup();
   });
 
-  function hideBtn() {
-    if (btn) btn.style.display = 'none';
-  }
+  function hideBtn() { if (btn) btn.style.display = 'none'; }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      hideBtn();
-      hidePopup();
-    }
+    if (e.key === 'Escape') { hideBtn(); hidePopup(); }
   });
 })();

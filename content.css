@@ -83,3 +83,33 @@
   background-color: #fff;
   background-blend-mode: overlay;
 }
+
+.__fanyi_popup_footer__ {
+  display: none;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  border-top: 1px solid #eee;
+  background: #fafafa;
+}
+
+.__fanyi_save_note_btn__ {
+  background: none;
+  border: 1px solid #1a73e8;
+  color: #1a73e8;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+
+.__fanyi_save_note_btn__:hover {
+  background: #1a73e8;
+  color: #fff;
+}
+
+.__fanyi_save_note_btn__:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
