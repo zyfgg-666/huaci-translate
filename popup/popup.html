@@ -43,6 +43,22 @@
       <span id="status-msg"></span>
     </div>
 
+    <div class="divider"></div>
+    <div class="section-title">自定义背景</div>
+    <p class="hint">翻译弹窗的背景图片（支持网络链接或本地文件）</p>
+    <div class="section">
+      <input type="text" id="bg-url" placeholder="粘贴图片URL 或 点击下方选本地图片" autocomplete="off">
+    </div>
+    <div class="section" style="display:flex; gap:6px;">
+      <button id="bg-file-btn" style="flex:1;">选择文件</button>
+      <input type="file" id="bg-file" accept="image/*" style="display:none;">
+      <button id="bg-save-btn" style="flex:1;">保存背景</button>
+      <button id="bg-clear-btn" class="btn-secondary" style="flex:0 0 auto;">清除</button>
+    </div>
+    <div class="section">
+      <span id="bg-status-msg" style="font-size:11px; color:#34a853;"></span>
+    </div>
+
     <div class="section">
       <p class="tip">
         在任意网页上<strong>划选文字</strong>，点击出现的「<span class="icon-demo">译</span>」按钮即可翻译。

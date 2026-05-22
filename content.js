@@ -109,6 +109,27 @@
     body.textContent = '翻译中...';
     popupEl.style.display = 'block';
 
+    // 加载自定义背景图片
+    try {
+      const { bgImage } = await chrome.storage.local.get({ bgImage: '' });
+      if (bgImage) {
+        body.style.backgroundColor = 'rgba(255,255,255,0.7)';
+        body.style.backgroundImage = `url(${bgImage})`;
+        body.style.backgroundSize = 'cover';
+        body.style.backgroundPosition = 'center';
+        body.style.backgroundRepeat = 'no-repeat';
+        body.style.borderRadius = '0 0 8px 8px';
+      } else {
+        body.style.backgroundColor = '#fff';
+        body.style.backgroundImage = '';
+        body.style.backgroundSize = '';
+        body.style.backgroundPosition = '';
+        body.style.backgroundRepeat = '';
+      }
+    } catch (e) {
+      console.error('[划词翻译] 加载背景失败:', e);
+    }
+
     const btnRect = btn.getBoundingClientRect();
     popupEl.style.left = Math.min(btnRect.left, window.innerWidth - 310) + 'px';
     popupEl.style.top = (btnRect.bottom + 6) + 'px';
@@ -122,10 +143,12 @@
     // 双通道并发：谁先返回成功就用谁
     let shown = false;
     let errors = [];
+    const headerSpan = popupEl.querySelector('.__fanyi_popup_header__ span');
 
     function showIfSuccess(result, src) {
       if (!shown && result) {
         shown = true;
+        headerSpan.textContent = '翻译结果 · ' + src;
         body.textContent = result;
       }
     }
@@ -135,14 +158,16 @@
       .then(r => showIfSuccess(r, '百度'))
       .catch(e => { errors.push('百度: ' + e.message); });
 
-    // 海外通道：Google / Bing / MyMemory 并发
-    Promise.any([
-      translateGoogle(text, targetLang),
-      translateBing(text, targetLang),
-      translateMyMemory(text, targetLang),
-    ])
-      .then(r => showIfSuccess(r, '海外'))
-      .catch(() => { errors.push('海外: 全部不可达'); });
+    // 海外通道：Google / Bing / MyMemory 各自并发（显示具体来源）
+    translateGoogle(text, targetLang)
+      .then(r => showIfSuccess(r, 'Google'))
+      .catch(e => { errors.push('Google: ' + e.message); });
+    translateBing(text, targetLang)
+      .then(r => showIfSuccess(r, 'Bing'))
+      .catch(e => { errors.push('Bing: ' + e.message); });
+    translateMyMemory(text, targetLang)
+      .then(r => showIfSuccess(r, 'MyMemory'))
+      .catch(e => { errors.push('MyMemory: ' + e.message); });
 
     // 超时保护（国内百度通常 <1s，海外 Google <2s，10s 足够）
     setTimeout(() => {
