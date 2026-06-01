@@ -250,3 +250,16 @@
 .__fanyi_reading_tr__:hover {
   background: #ede7f6;
 }
+
+/* 暗色模式 */
+.__fanyi_dark__.__fanyi_popup__ { background-color: #1e1e1e !important; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+.__fanyi_dark__ .__fanyi_popup_body__ { background-color: #252525 !important; color: #ddd; }
+.__fanyi_dark__ .__fanyi_source_text__ { color: #aaa; }
+.__fanyi_dark__ .__fanyi_result_text__ { color: #90caf9; }
+.__fanyi_dark__ .__fanyi_popup_footer__ { background: #1a1a1a; border-top-color: #333; }
+.__fanyi_dark__ .__fanyi_save_note_btn__ { color: #90caf9; border-color: #90caf9; }
+.__fanyi_dark__ .__fanyi_speak_btn__ { background: #333; }
+.__fanyi_dark__ .__fanyi_speak_btn__:hover { background: #444; }
+.__fanyi_dark__ .__fanyi_examples__ { border-top-color: #333; }
+.__fanyi_dark__ .__fanyi_example_item__ { color: #aaa; }
+.__fanyi_dark__ .__fanyi_examples_title__ { color: #888; }

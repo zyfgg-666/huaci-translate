@@ -1,3 +1,5 @@
+:root { --fanyi-theme: var(--fanyi-theme); }
+
 * {
   margin: 0;
   padding: 0;
@@ -26,7 +28,7 @@ body {
 .header h1 {
   font-size: 16px;
   font-weight: 700;
-  color: #1a73e8;
+  color: var(--fanyi-theme);
 }
 
 /* 标签栏 */
@@ -51,8 +53,8 @@ body {
 }
 
 .tab.active {
-  color: #1a73e8;
-  border-bottom-color: #1a73e8;
+  color: var(--fanyi-theme);
+  border-bottom-color: var(--fanyi-theme);
 }
 
 .tab:hover { color: #555; }
@@ -87,12 +89,12 @@ select, input[type="text"], input[type="password"] {
   background: #fff;
 }
 
-select:focus, input:focus { border-color: #1a73e8; }
+select:focus, input:focus { border-color: var(--fanyi-theme); }
 input::placeholder { color: #bbb; }
 
 button {
   padding: 6px 16px;
-  background: #1a73e8;
+  background: var(--fanyi-theme);
   color: #fff;
   border: none;
   border-radius: 4px;
@@ -107,7 +109,7 @@ button:active { background: #134a97; }
 .divider { border-top: 1px solid #eee; margin: 12px 0; }
 .section-title { font-size: 12px; font-weight: 700; color: #444; margin-bottom: 4px; }
 .hint { font-size: 11px; color: #999; line-height: 1.5; margin-bottom: 8px; }
-.hint a { color: #1a73e8; text-decoration: none; }
+.hint a { color: var(--fanyi-theme); text-decoration: none; }
 .hint a:hover { text-decoration: underline; }
 
 #status-msg {
@@ -177,7 +179,7 @@ input[type="file"] { display: none; }
 }
 
 .note-translation {
-  color: #1a73e8;
+  color: var(--fanyi-theme);
   font-size: 12px;
   margin-bottom: 4px;
 }
@@ -200,3 +202,21 @@ input[type="file"] { display: none; }
   border-radius: 3px;
 }
 .note-del-btn:hover { background: #ffebee; }
+
+/* 暗色模式 */
+.dark body { background: #1e1e1e; color: #ddd; }
+.dark select, .dark input[type="text"], .dark input[type="password"], .dark #note-search { background: #333; color: #ddd; border-color: #555; }
+.dark .divider { border-color: #444; }
+.dark .section-title { color: #ccc; }
+.dark .hint { color: #999; }
+.dark .tabs { border-color: #444; }
+.dark .tab { color: #888; }
+.dark .note-list { border-color: #444; }
+.dark .note-item { border-color: #333; }
+.dark .note-item:hover { background: #2a2a2a; }
+.dark .note-source { color: #ddd; }
+.dark .note-meta { color: #777; }
+.dark .note-empty { color: #666; }
+.dark .btn-secondary { background: #333; }
+.dark #bg-file-btn { background: #333; color: #ddd; border-color: #555; }
+.dark #bg-file-btn:hover { background: #444; }

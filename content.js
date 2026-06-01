@@ -266,6 +266,15 @@
     saveBtn.disabled = false;
     popupEl.style.display = 'flex';
 
+    // 加载主题色和深色模式
+    try {
+      const { themeColor, darkMode } = await chrome.storage.sync.get({ themeColor: '#1a73e8', darkMode: 'auto' });
+      const header = popupEl.querySelector('.__fanyi_popup_header__');
+      if (header) header.style.background = themeColor;
+      const isDark = darkMode === 'dark' || (darkMode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      popupEl.classList.toggle('__fanyi_dark__', isDark);
+    } catch (_) {}
+
     // 加载自定义背景
     try {
       const { bgImage } = await chrome.storage.local.get({ bgImage: '' });

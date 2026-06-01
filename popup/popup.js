@@ -39,6 +39,41 @@ chrome.storage.sync.get({ targetLang: 'zh-CN', baiduAppId: '', baiduKey: '' }, d
   appIdInput.value = data.baiduAppId;
   keyInput.value = data.baiduKey;
 });
+
+// 主题色和深色模式
+const themeColorInput = document.getElementById('theme-color');
+const darkModeSelect = document.getElementById('dark-mode');
+const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyThemeUI(color) {
+  document.documentElement.style.setProperty('--fanyi-theme', color);
+  document.querySelector('.header h1').style.color = color;
+}
+function applyDarkUI(mode) {
+  const isDark = mode === 'dark' || (mode === 'auto' && darkModeQuery.matches);
+  document.documentElement.classList.toggle('dark', isDark);
+}
+
+chrome.storage.sync.get({ themeColor: '#1a73e8', darkMode: 'auto' }, data => {
+  themeColorInput.value = data.themeColor;
+  darkModeSelect.value = data.darkMode;
+  applyThemeUI(data.themeColor);
+  applyDarkUI(data.darkMode);
+});
+themeColorInput.addEventListener('change', () => {
+  chrome.storage.sync.set({ themeColor: themeColorInput.value });
+  applyThemeUI(themeColorInput.value);
+});
+darkModeSelect.addEventListener('change', () => {
+  const v = darkModeSelect.value;
+  chrome.storage.sync.set({ darkMode: v });
+  applyDarkUI(v);
+  // 自动模式时监听系统主题切换
+  if (v === 'auto') {
+    darkModeQuery.addEventListener('change', () => applyDarkUI('auto'));
+  }
+});
+
 // 生词高亮开关
 const highlightToggle = document.getElementById('highlight-toggle');
 chrome.storage.sync.get({ highlightEnabled: false }, data => {
