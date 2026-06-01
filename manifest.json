@@ -3,14 +3,15 @@
   "name": "划词翻译",
   "version": "1.0.0",
   "description": "鼠标划选文字，点击翻译按钮即可翻译成中文",
-  "permissions": ["storage"],
+  "permissions": ["storage", "activeTab"],
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://translate.google.cn/*",
     "https://www.bing.com/*",
     "https://cn.bing.com/*",
     "https://api.mymemory.translated.net/*",
-    "https://fanyi-api.baidu.com/*"
+    "https://fanyi-api.baidu.com/*",
+    "https://api.ocr.space/*"
   ],
   "background": {
     "service_worker": "background.js"

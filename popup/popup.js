@@ -29,8 +29,9 @@ const nbRenameBtn = document.getElementById('nb-rename-btn');
 const nbDelBtn = document.getElementById('nb-del-btn');
 const noteSearch = document.getElementById('note-search');
 const noteList = document.getElementById('note-list');
+const exportAnkiBtn = document.getElementById('export-anki-btn');
+const exportTxtBtn = document.getElementById('export-txt-btn');
 const exportJsonBtn = document.getElementById('export-json-btn');
-const exportCsvBtn = document.getElementById('export-csv-btn');
 
 // ========== 加载设置 ==========
 chrome.storage.sync.get({ targetLang: 'zh-CN', baiduAppId: '', baiduKey: '' }, data => {
@@ -38,6 +39,21 @@ chrome.storage.sync.get({ targetLang: 'zh-CN', baiduAppId: '', baiduKey: '' }, d
   appIdInput.value = data.baiduAppId;
   keyInput.value = data.baiduKey;
 });
+// 生词高亮开关
+const highlightToggle = document.getElementById('highlight-toggle');
+chrome.storage.sync.get({ highlightEnabled: false }, data => {
+  highlightToggle.checked = data.highlightEnabled;
+});
+highlightToggle.addEventListener('change', () => {
+  chrome.storage.sync.set({ highlightEnabled: highlightToggle.checked });
+  // 通知所有标签页刷新高亮
+  chrome.tabs.query({}, tabs => {
+    tabs.forEach(tab => {
+      chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_HIGHLIGHT', enabled: highlightToggle.checked }).catch(() => {});
+    });
+  });
+});
+
 chrome.storage.local.get({ bgImage: '' }, data => {
   if (data.bgImage) bgUrlInput.value = data.bgImage.startsWith('data:') ? '(本地图片已设置)' : data.bgImage;
 });
@@ -200,22 +216,48 @@ noteSearch.addEventListener('input', async () => {
   renderNoteList(notebooks, activeId);
 });
 
-// 导出 JSON
+// 导出 Anki（制表符分隔，可直接导入 Anki）
+exportAnkiBtn.addEventListener('click', async () => {
+  const { notebooks } = await getNotebooks();
+  // Anki 导入格式：Front<TAB>Back<TAB>Tags
+  let txt = '';
+  txt += '#separator:tab\n';
+  txt += '#html:false\n';
+  txt += '#columns:正面\t背面\t标签\n';
+  txt += '#deck:翻译笔记\n';
+  txt += '#notetype:基础\n';
+  txt += '\n';
+  notebooks.forEach(nb => {
+    (nb.notes || []).forEach(note => {
+      txt += `${note.source}\t${note.translation}\tfanyi ${nb.name}\n`;
+    });
+  });
+  download('anki_翻译卡片_' + formatDateStr() + '.txt', txt);
+});
+
+// 导出 TXT（纯文本，方便阅读）
+exportTxtBtn.addEventListener('click', async () => {
+  const { notebooks } = await getNotebooks();
+  let txt = '';
+  notebooks.forEach(nb => {
+    txt += '══════ ' + nb.name + ' ══════\n\n';
+    if ((nb.notes || []).length === 0) {
+      txt += '  （空）\n\n';
+    } else {
+      (nb.notes || []).forEach((note, i) => {
+        txt += (i + 1) + '. ' + note.source + '\n';
+        txt += '   → ' + note.translation + '\n';
+        txt += '   ' + formatDate(note.createdAt) + '\n\n';
+      });
+    }
+  });
+  download('翻译笔记_' + formatDateStr() + '.txt', txt);
+});
+
+// 导出 JSON（完整备份，可导入恢复）
 exportJsonBtn.addEventListener('click', async () => {
   const { notebooks } = await getNotebooks();
   download('翻译笔记_' + formatDateStr() + '.json', JSON.stringify(notebooks, null, 2));
-});
-
-// 导出 CSV
-exportCsvBtn.addEventListener('click', async () => {
-  const { notebooks } = await getNotebooks();
-  let csv = '﻿单词,翻译,笔记本,时间\n';
-  notebooks.forEach(nb => {
-    (nb.notes || []).forEach(note => {
-      csv += `${csvCell(note.source)},${csvCell(note.translation)},${csvCell(nb.name)},${csvCell(formatDate(note.createdAt))}\n`;
-    });
-  });
-  download('翻译笔记_' + formatDateStr() + '.csv', csv);
 });
 
 function download(filename, content) {
@@ -228,7 +270,6 @@ function download(filename, content) {
   URL.revokeObjectURL(url);
 }
 
-function csvCell(v) { return '"' + (v || '').replace(/"/g, '""') + '"'; }
 function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 function formatDate(ts) {
   const d = new Date(ts);
@@ -239,3 +280,18 @@ function formatDateStr() {
   const d = new Date();
   return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
 }
+
+// ========== 截图翻译 ==========
+document.getElementById('screenshot-btn').addEventListener('click', async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await chrome.tabs.sendMessage(tab.id, { type: 'START_SCREENSHOT' });
+  window.close();
+});
+
+// ========== 阅读模式 ==========
+document.getElementById('reading-mode-btn').addEventListener('click', async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // 只发到主 frame，避免 iframe 重复处理
+  await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_READING_MODE' }, { frameId: 0 });
+  window.close();
+});

@@ -90,7 +90,7 @@ async function translateWithBaidu(text, target) {
   return data.trans_result.map(t => t.dst).join('');
 }
 
-// 监听翻译请求（content script 并发通道）
+// 监听翻译 + 截图 + OCR 请求
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === 'TRANSLATE') {
     (async () => {
@@ -99,6 +99,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     })()
       .then(r => sendResponse({ success: true, translation: r }))
       .catch(e => sendResponse({ success: false, error: e.message }));
+    return true;
+  }
+
+  if (request.type === 'CAPTURE_TAB') {
+    chrome.tabs.captureVisibleTab(null, { format: 'png' }, dataUrl => {
+      if (chrome.runtime.lastError) {
+        sendResponse({ success: false, error: chrome.runtime.lastError.message });
+      } else {
+        sendResponse({ success: true, dataUrl });
+      }
+    });
     return true;
   }
 });

@@ -30,18 +30,19 @@
 }
 
 /* 翻译结果弹窗 */
-#__fanyi_popup__ {
+.__fanyi_popup__ {
   display: none;
   position: absolute;
   z-index: 2147483646;
-  width: 300px;
-  max-height: 260px;
+  width: 400px;
+  max-height: 450px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   overflow: hidden;
   background-color: #fff;
+  flex-direction: column;
 }
 
 .__fanyi_popup_header__ {
@@ -54,6 +55,29 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.3px;
+}
+
+.__fanyi_header_actions__ {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.__fanyi_pin_btn__ {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  opacity: 0.7;
+  border-radius: 3px;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.__fanyi_pin_btn__:hover {
+  opacity: 1;
 }
 
 .__fanyi_popup_close__ {
@@ -73,15 +97,83 @@
 }
 
 .__fanyi_popup_body__ {
-  padding: 12px;
-  line-height: 1.7;
-  color: #333;
-  white-space: pre-wrap;
-  word-break: break-word;
+  padding: 10px 12px;
   overflow-y: auto;
-  max-height: 200px;
+  max-height: 320px;
   background-color: #fff;
   background-blend-mode: overlay;
+}
+
+.__fanyi_source_row__,
+.__fanyi_result_row__ {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.__fanyi_source_text__ {
+  flex: 1;
+  font-size: 14px;
+  color: #555;
+  font-style: italic;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.__fanyi_result_text__ {
+  flex: 1;
+  font-size: 15px;
+  color: #1a73e8;
+  font-weight: 500;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.__fanyi_examples__ {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e0e0e0;
+}
+
+.__fanyi_examples_title__ {
+  font-size: 11px;
+  font-weight: 600;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.__fanyi_example_item__ {
+  font-size: 12px;
+  color: #666;
+  line-height: 1.6;
+  padding: 2px 0;
+  font-style: italic;
+}
+
+.__fanyi_speak_btn__ {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: #f0f0f0;
+  border-radius: 50%;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  padding: 0;
+  margin-top: 1px;
+}
+
+.__fanyi_speak_btn__:hover {
+  background: #e0e0e0;
+}
+
+.__fanyi_speak_btn__:active {
+  background: #1a73e8;
 }
 
 .__fanyi_popup_footer__ {
@@ -109,7 +201,52 @@
   color: #fff;
 }
 
+.__fanyi_resize_handle__ {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, #ccc 50%, transparent 55%, #ccc 55%, transparent 60%, #ccc 60%);
+  opacity: 0.5;
+  border-radius: 0 0 8px 0;
+}
+
+.__fanyi_resize_handle__:hover { opacity: 1; }
+
 .__fanyi_save_note_btn__:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* 生词高亮 */
+.__fanyi_hl__ {
+  background: linear-gradient(to bottom, transparent 60%, #ffeb3b 60%);
+  cursor: pointer;
+  border-radius: 2px;
+  padding: 0 1px;
+  transition: background 0.2s;
+}
+
+.__fanyi_hl__:hover {
+  background: #ffd54f;
+}
+
+/* 双语阅读翻译 */
+.__fanyi_reading_tr__ {
+  margin: 4px 0 12px 0;
+  padding: 6px 12px;
+  border-left: 3px solid #7c4dff;
+  background: #f5f3ff;
+  color: #5e35b1;
+  font-size: 0.92em;
+  line-height: 1.7;
+  cursor: pointer;
+  border-radius: 0 4px 4px 0;
+  transition: background 0.15s;
+}
+
+.__fanyi_reading_tr__:hover {
+  background: #ede7f6;
 }

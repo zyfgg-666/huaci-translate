@@ -21,6 +21,11 @@
     <!-- ========== 设置面板 ========== -->
     <div class="tab-panel active" id="panel-settings">
       <div class="section">
+        <button id="reading-mode-btn" style="width:100%; background:#7c4dff; padding:10px; font-size:14px;">📖 双语阅读模式</button>
+        <p class="hint" style="margin-top:4px;">英文段落下方自动插入中文翻译，对照阅读</p>
+      </div>
+
+      <div class="section">
         <label for="target-lang">目标语言</label>
         <select id="target-lang">
           <option value="zh-CN">中文（简体）</option>
@@ -32,6 +37,23 @@
           <option value="de">Deutsch</option>
           <option value="es">Español</option>
         </select>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">生词高亮</div>
+      <div class="section">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="highlight-toggle">
+          在网页中高亮标记笔记里的单词
+        </label>
+        <p class="hint" style="margin-top:4px;">高亮的单词悬停可查看翻译</p>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">快捷功能</div>
+      <div class="section">
+        <button id="screenshot-btn" style="width:100%; background:#34a853;">📷 截图翻译</button>
+        <p class="hint" style="margin-top:4px;">截取页面文字区域，OCR识别后自动翻译</p>
       </div>
 
       <div class="divider"></div>
@@ -86,8 +108,9 @@
 
       <!-- 导出 -->
       <div class="section" style="display:flex; gap:6px; margin-top:8px;">
+        <button id="export-anki-btn" style="flex:1; background:#4caf50;">导出 Anki</button>
+        <button id="export-txt-btn" style="flex:1;">导出 TXT</button>
         <button id="export-json-btn" style="flex:1;">导出 JSON</button>
-        <button id="export-csv-btn" style="flex:1;">导出 CSV</button>
       </div>
     </div>
   </div>
