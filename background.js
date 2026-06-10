@@ -113,3 +113,27 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 });
+
+// ========== 右键菜单 ==========
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: 'screenshot-translate',
+    title: '📷 截图翻译',
+    contexts: ['page']
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'screenshot-translate') {
+    chrome.tabs.sendMessage(tab.id, { type: 'START_SCREENSHOT' }).catch(() => {});
+  }
+});
+
+// ========== 快捷键 ==========
+chrome.commands.onCommand.addListener(cmd => {
+  if (cmd === 'screenshot-translate') {
+    chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+      if (tabs[0]) chrome.tabs.sendMessage(tabs[0].id, { type: 'START_SCREENSHOT' }).catch(() => {});
+    });
+  }
+});

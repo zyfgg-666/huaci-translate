@@ -3,7 +3,13 @@
   "name": "划词翻译",
   "version": "1.0.0",
   "description": "鼠标划选文字，点击翻译按钮即可翻译成中文",
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "contextMenus"],
+  "commands": {
+    "screenshot-translate": {
+      "suggested_key": { "default": "Alt+T" },
+      "description": "截图翻译"
+    }
+  },
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://translate.google.cn/*",
@@ -18,10 +24,11 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": ["<all_urls>", "file:///*"],
       "js": ["content.js"],
       "css": ["content.css"],
-      "all_frames": true
+      "all_frames": true,
+      "match_origin_as_fallback": true
     }
   ],
   "action": {

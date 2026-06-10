@@ -15,7 +15,20 @@
     <!-- 标签栏 -->
     <div class="tabs">
       <button class="tab active" data-tab="settings">设置</button>
+      <button class="tab" data-tab="daily">每日一词</button>
       <button class="tab" data-tab="notes">笔记</button>
+    </div>
+
+    <!-- ========== 每日一词 ========== -->
+    <div class="tab-panel" id="panel-daily">
+      <div class="daily-card">
+        <div class="daily-word" id="daily-word"></div>
+        <div class="daily-translation" id="daily-translation"></div>
+        <div class="daily-example" id="daily-example"></div>
+        <div class="daily-speak">
+          <button id="daily-speak-btn">🔊 朗读</button>
+        </div>
+      </div>
     </div>
 
     <!-- ========== 设置面板 ========== -->
@@ -120,6 +133,23 @@
         <p class="note-empty">暂无笔记，划词翻译后点击「📝 加入笔记」即可保存</p>
       </div>
 
+      <!-- 复习模式 -->
+      <div class="section" style="margin-top:8px;">
+        <button id="review-start-btn" style="width:100%; background:#ff9800;">🎯 开始复习</button>
+      </div>
+      <div class="review-panel" id="review-panel" style="display:none;">
+        <div class="review-score">得分：<span id="review-correct">0</span> / <span id="review-total">0</span></div>
+        <div class="review-prompt" id="review-prompt"></div>
+        <div class="review-question" id="review-question"></div>
+        <input type="text" id="review-input" placeholder="输入你的答案..." autocomplete="off">
+        <div class="review-feedback" id="review-feedback"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button id="review-submit-btn" style="flex:1;">提交</button>
+          <button id="review-next-btn" style="flex:1; display:none;">下一题 ▶</button>
+        </div>
+        <button id="review-end-btn" class="btn-secondary" style="width:100%;margin-top:6px;">结束复习</button>
+      </div>
+
       <!-- 导出 -->
       <div class="section" style="display:flex; gap:6px; margin-top:8px;">
         <button id="export-anki-btn" style="flex:1; background:#4caf50;">导出 Anki</button>
@@ -128,6 +158,7 @@
       </div>
     </div>
   </div>
+  <script src="words.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -138,6 +138,31 @@
 
     popup._isPinned = () => pinned;
 
+    // 标题栏拖拽移动
+    const hdr = popup.querySelector('.__fanyi_popup_header__');
+    hdr.style.cursor = 'grab';
+    let dragOn = false, dsX, dsY, psL, psT;
+    hdr.addEventListener('mousedown', e => {
+      if (e.target.tagName === 'BUTTON') return;
+      e.preventDefault(); dragOn = true;
+      dsX = e.clientX; dsY = e.clientY;
+      const r = popup.getBoundingClientRect();
+      psL = r.left; psT = r.top;
+      popup.style.position = 'fixed';
+      popup.style.transform = '';
+      popup.style.left = psL + 'px';
+      popup.style.top = psT + 'px';
+      hdr.style.cursor = 'grabbing';
+    });
+    document.addEventListener('mousemove', e => {
+      if (!dragOn) return;
+      popup.style.left = (psL + e.clientX - dsX) + 'px';
+      popup.style.top = (psT + e.clientY - dsY) + 'px';
+    });
+    document.addEventListener('mouseup', () => {
+      if (dragOn) { dragOn = false; hdr.style.cursor = 'grab'; }
+    });
+
     // 拖拽调整大小
     const handle = popup.querySelector('.__fanyi_resize_handle__');
     let resizing = false, startX, startY, startW, startH;

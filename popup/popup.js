@@ -22,6 +22,102 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
+// ========== 每日一词 ==========
+(async function initDailyWord() {
+  const today = new Date().toISOString().split('T')[0];
+  const wordEl = document.getElementById('daily-word');
+  const transEl = document.getElementById('daily-translation');
+  const examEl = document.getElementById('daily-example');
+
+  // 尝试从缓存读取今日单词（有完整翻译才用缓存）
+  const { dailyWord } = await chrome.storage.local.get({ dailyWord: null });
+  if (dailyWord && dailyWord.date === today && dailyWord.t && dailyWord.t !== '(翻译获取中)') {
+    renderDailyWord(dailyWord);
+    return;
+  }
+
+  // 显示加载状态
+  wordEl.textContent = '...';
+  transEl.textContent = '正在获取今日单词';
+  examEl.textContent = '';
+
+  // 优先从 API 获取随机单词
+  let wordData = null;
+  try {
+    wordData = await fetchDailyWordFromAPI();
+  } catch (_) { /* fallback to local */ }
+
+  // 获取中文翻译（先用 Google API 直连）
+  if (wordData && !wordData.t) {
+    try {
+      wordData.t = await translateDailyWord(wordData.w);
+    } catch (_) {}
+  }
+
+  // 如果 API 获取失败或没有例句，回退到内置词库
+  if (!wordData || !wordData.t || wordData.e === 'An interesting English word.') {
+    const idx = (new Date().getFullYear() * 365 + new Date().getMonth() * 31 + new Date().getDate()) % WORD_BANK.length;
+    wordData = WORD_BANK[idx];
+  }
+
+  // 缓存并渲染
+  wordData.date = today;
+  await chrome.storage.local.set({ dailyWord: wordData });
+  renderDailyWord(wordData);
+})();
+
+async function fetchDailyWordFromAPI() {
+  // 获取随机词
+  const randRes = await fetch('https://random-word-api.herokuapp.com/word?number=1');
+  const words = await randRes.json();
+  const word = words[0];
+  if (!word) throw new Error('No word');
+
+  // 获取定义和例句
+  let example = '';
+  try {
+    const defRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+    if (defRes.ok) {
+      const data = await defRes.json();
+      for (const entry of data) {
+        for (const meaning of entry.meanings || []) {
+          for (const def of meaning.definitions || []) {
+            if (def.example) { example = def.example; break; }
+          }
+          if (example) break;
+        }
+        if (example) break;
+      }
+    }
+  } catch (_) {}
+
+  return { w: word, t: '', e: example || 'An interesting English word.' };
+}
+
+async function translateDailyWord(text) {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t&q=${encodeURIComponent(text)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('translate failed');
+  const data = await res.json();
+  return data[0].filter(p => p && p[0]).map(p => p[0]).join('');
+}
+
+function renderDailyWord(wd) {
+  document.getElementById('daily-word').textContent = wd.w;
+  document.getElementById('daily-translation').textContent = wd.t || '(翻译获取中)';
+  document.getElementById('daily-example').textContent = '"' + wd.e + '"';
+}
+
+document.getElementById('daily-speak-btn').addEventListener('click', () => {
+  const word = document.getElementById('daily-word').textContent;
+  if (!word || word === '...') return;
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.8;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+});
+
 // ========== 笔记面板元素 ==========
 const notebookSelect = document.getElementById('notebook-select');
 const nbNewBtn = document.getElementById('nb-new-btn');
@@ -326,7 +422,120 @@ document.getElementById('screenshot-btn').addEventListener('click', async () => 
 // ========== 阅读模式 ==========
 document.getElementById('reading-mode-btn').addEventListener('click', async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  // 只发到主 frame，避免 iframe 重复处理
   await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_READING_MODE' }, { frameId: 0 });
   window.close();
+});
+
+// ========== 复习模式 ==========
+const reviewStartBtn = document.getElementById('review-start-btn');
+const reviewPanel = document.getElementById('review-panel');
+const reviewPrompt = document.getElementById('review-prompt');
+const reviewQuestion = document.getElementById('review-question');
+const reviewInput = document.getElementById('review-input');
+const reviewFeedback = document.getElementById('review-feedback');
+const reviewSubmitBtn = document.getElementById('review-submit-btn');
+const reviewNextBtn = document.getElementById('review-next-btn');
+const reviewEndBtn = document.getElementById('review-end-btn');
+const reviewCorrectEl = document.getElementById('review-correct');
+const reviewTotalEl = document.getElementById('review-total');
+const noteSearchInput = document.getElementById('note-search');
+
+let reviewNotes = [];
+let reviewCurrent = null;
+let reviewCorrect = 0;
+let reviewTotal = 0;
+let reviewAnswered = false;
+
+reviewStartBtn.addEventListener('click', async () => {
+  const { notebooks } = await getNotebooks();
+  reviewNotes = [];
+  notebooks.forEach(nb => {
+    (nb.notes || []).forEach(note => {
+      if (note.source && note.translation) reviewNotes.push(note);
+    });
+  });
+  if (reviewNotes.length === 0) {
+    alert('笔记里没有单词，请先保存一些笔记');
+    return;
+  }
+  // 隐藏笔记列表和搜索，显示复习面板
+  noteList.style.display = 'none';
+  noteSearchInput.style.display = 'none';
+  reviewStartBtn.style.display = 'none';
+  reviewPanel.style.display = 'block';
+  reviewCorrect = 0;
+  reviewTotal = 0;
+  reviewAnswered = false;
+  reviewCorrectEl.textContent = '0';
+  reviewTotalEl.textContent = '0';
+  nextReviewQuestion();
+});
+
+function nextReviewQuestion() {
+  const idx = Math.floor(Math.random() * reviewNotes.length);
+  reviewCurrent = reviewNotes[idx];
+  reviewAnswered = false;
+  reviewInput.value = '';
+  reviewInput.focus();
+  reviewFeedback.textContent = '';
+  reviewFeedback.className = 'review-feedback';
+  reviewSubmitBtn.style.display = '';
+  reviewNextBtn.style.display = 'none';
+
+  // 随机决定出题方向：显示单词猜翻译，或显示翻译猜单词
+  const showWord = Math.random() > 0.5;
+  reviewCurrent._showWord = showWord;
+  if (showWord) {
+    reviewPrompt.textContent = '请输入中文翻译：';
+    reviewQuestion.textContent = reviewCurrent.source;
+  } else {
+    reviewPrompt.textContent = '请拼写对应的英文单词：';
+    reviewQuestion.textContent = reviewCurrent.translation;
+  }
+}
+
+reviewSubmitBtn.addEventListener('click', () => {
+  if (reviewAnswered || !reviewCurrent) return;
+  reviewAnswered = true;
+  reviewTotal++;
+  reviewTotalEl.textContent = reviewTotal;
+
+  const userAnswer = reviewInput.value.trim();
+  const correct = reviewCurrent._showWord
+    ? reviewCurrent.translation
+    : reviewCurrent.source;
+  const isCorrect = userAnswer.toLowerCase() === correct.toLowerCase();
+
+  if (isCorrect) {
+    reviewCorrect++;
+    reviewCorrectEl.textContent = reviewCorrect;
+    reviewFeedback.textContent = '✅ 正确！';
+    reviewFeedback.className = 'review-feedback correct';
+  } else {
+    reviewFeedback.innerHTML = '❌ 错误！正确答案是：<br><b>' + correct + '</b>';
+    reviewFeedback.className = 'review-feedback incorrect';
+  }
+  reviewSubmitBtn.style.display = 'none';
+  reviewNextBtn.style.display = '';
+});
+
+reviewNextBtn.addEventListener('click', () => {
+  nextReviewQuestion();
+});
+
+reviewInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (reviewAnswered) {
+      nextReviewQuestion();
+    } else {
+      reviewSubmitBtn.click();
+    }
+  }
+});
+
+reviewEndBtn.addEventListener('click', () => {
+  reviewPanel.style.display = 'none';
+  noteList.style.display = '';
+  noteSearchInput.style.display = '';
+  reviewStartBtn.style.display = '';
 });
