@@ -4,7 +4,7 @@
 
 ## 安装
 
-1. 下载代码或 `git clone https://github.com/zyfgg-666/git.git`
+1. 下载代码或 `git clone https://github.com/zyfgg-666/huaci-translate.git`
 2. 打开 `chrome://extensions/`，启用「开发者模式」
 3. 点击「加载已解压的扩展」，选择本文件夹
 
@@ -103,7 +103,7 @@
 ## 文件结构
 
 ```
-fanyi/
+huaci-translate/
 ├── manifest.json          # 扩展配置
 ├── background.js          # 后台服务（百度API MD5签名 + 截图）
 ├── content.js             # 页面注入脚本（翻译/弹窗/OCR/阅读模式/高亮）
